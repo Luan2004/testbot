@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.local
+
+# Generated data & logs (keep directory structure, ignore scraped artifacts)
+data/articles/*.md
+data/state.json
+logs/*.log
+logs/*.json
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
