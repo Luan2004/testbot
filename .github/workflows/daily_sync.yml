@@ -1,0 +1,45 @@
+name: Daily Knowledge Base Sync
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # Runs once per day at 02:00 UTC
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore sync state cache
+        uses: actions/cache@v4
+        with:
+          path: data/state.json
+          key: kb-sync-state-${{ github.run_id }}
+          restore-keys: |
+            kb-sync-state-
+
+      - name: Build Docker image
+        run: docker build -t kb-sync:latest .
+
+      - name: Run daily scraper & delta uploader
+        run: |
+          mkdir -p data/articles logs
+          docker run --rm \
+            -e API_KEY="${{ secrets.API_KEY }}" \
+            -e GEMINI_STORE_NAME="${{ vars.GEMINI_STORE_NAME }}" \
+            -v "${{ github.workspace }}/data:/app/data" \
+            -v "${{ github.workspace }}/logs:/app/logs" \
+            kb-sync:latest main.py
+
+      - name: Print last run summary
+        run: cat logs/last_run.json
+
+      - name: Upload run logs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-sync-logs-${{ github.run_number }}
+          path: |
+            logs/last_run.json
+            logs/sync.log
