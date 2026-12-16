@@ -121,6 +121,11 @@ def run_sync(*, dry_run: bool = False, max_articles_override: int | None = None)
                 display_name=display_name,
                 chunk_max_tokens=settings.chunk_max_tokens,
                 chunk_overlap_tokens=settings.chunk_overlap_tokens,
+                custom_metadata={
+                    "article_url": article.html_url,
+                    "title": article.title,
+                    "article_id": article.article_id,
+                },
                 old_document_name=old_doc_name,
             )
 

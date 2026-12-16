@@ -68,6 +68,21 @@ class GeminiVectorStore:
         except Exception as exc:  # noqa: BLE001
             logger.warning("Could not delete remote document %s: %s", document_name, exc)
 
+    @staticmethod
+    def build_custom_metadata(
+        metadata: dict[str, str | int] | None,
+    ) -> list[types.CustomMetadata] | None:
+        """Convert a plain dict into Gemini CustomMetadata entries."""
+        if not metadata:
+            return None
+        entries: list[types.CustomMetadata] = []
+        for key, value in metadata.items():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                entries.append(types.CustomMetadata(key=key, numeric_value=value))
+            elif value is not None:
+                entries.append(types.CustomMetadata(key=key, string_value=str(value)))
+        return entries or None
+
     def upload_markdown_file(
         self,
         *,
@@ -76,6 +91,7 @@ class GeminiVectorStore:
         display_name: str,
         chunk_max_tokens: int = 500,
         chunk_overlap_tokens: int = 50,
+        custom_metadata: dict[str, str | int] | None = None,
         old_document_name: str | None = None,
         poll_interval_seconds: float = 1.5,
         timeout_seconds: float = 180.0,
@@ -87,6 +103,7 @@ class GeminiVectorStore:
         upload_config = types.UploadToFileSearchStoreConfig(
             display_name=display_name,
             mime_type="text/markdown",
+            custom_metadata=self.build_custom_metadata(custom_metadata),
             chunking_config=types.ChunkingConfig(
                 white_space_config=types.WhiteSpaceConfig(
                     max_tokens_per_chunk=chunk_max_tokens,

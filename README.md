@@ -37,7 +37,7 @@ docker run --rm -e API_KEY="$API_KEY" -v "$(pwd)/data:/app/data" -v "$(pwd)/logs
 
 ## 3. Chunking Strategy & Delta Sync
 
-- **Chunking:** Uses Gemini File Search `WhiteSpaceConfig(max_tokens_per_chunk=500, max_overlap_tokens=50)` (configurable via `.env`). 500-token chunks keep step-by-step instructions together while 50-token overlap preserves context across section boundaries. Each Markdown file embeds `Article URL: ...` at the top so the model always cites exact URLs.
+- **Chunking:** Uses Gemini File Search `WhiteSpaceConfig(max_tokens_per_chunk=500, max_overlap_tokens=50)` (configurable via `.env`). 500-token chunks keep step-by-step instructions together while 50-token overlap preserves context across section boundaries. Each document also attaches `custom_metadata` (`article_url`, `title`, `article_id`) plus an `Article URL:` header so every retrieved chunk stays traceable to its exact source URL.
 - **Delta detection:** `data/state.json` tracks each article's SHA-256 content hash and Zendesk `updated_at`. On re-runs, unchanged articles are `skipped`, updated articles delete their outdated remote document before re-uploading, and new articles are `added`. Every run logs `added`, `updated`, `skipped`, `files_embedded`, and `chunks_embedded` to `logs/sync.log` and `logs/last_run.json`.
 
 ## 4. Daily Job Logs
