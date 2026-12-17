@@ -54,7 +54,7 @@ def load_settings() -> Settings:
         api_key=api_key,
         store_name=os.getenv("GEMINI_STORE_NAME", "").strip(),
         store_display_name=os.getenv("GEMINI_STORE_DISPLAY_NAME", "optibot-support-kb").strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip(),
         zendesk_base_url=os.getenv("ZENDESK_BASE_URL", "https://support.optisigns.com").rstrip("/"),
         zendesk_locale=os.getenv("ZENDESK_LOCALE", "en-us").strip(),
         max_articles=max(30, int(os.getenv("MAX_ARTICLES", "40"))),

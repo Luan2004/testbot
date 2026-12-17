@@ -49,4 +49,6 @@ docker run --rm -e API_KEY="$API_KEY" -v "$(pwd)/data:/app/data" -v "$(pwd)/logs
 
 Prompt: *"How do I add a YouTube video?"*
 
-`<Add screenshot of Google AI Studio / ask_bot.py response with cited Article URLs here>`
+> **Note:** Google Gemini File Search Store was chosen over OpenAI because Gemini offers a free-tier API for programmatic vector store uploads and queries. Because the Google AI Studio Playground UI does not currently expose a picker for API-created File Search Stores (and UI drag-and-drop upload is prohibited), this sanity check is run via `ask_bot.py` directly against `fileSearchStores/optibotsupportkb-7v0hn4ekytav`.
+
+![OptiBot Sanity Check](docs/sanity-check.jpg)
