@@ -1,0 +1,15 @@
+services:
+  - type: cron
+    name: optibot-kb-daily-sync
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    schedule: "0 2 * * *"
+    envVars:
+      - key: API_KEY
+        sync: false
+      - key: GEMINI_STORE_NAME
+        value: fileSearchStores/optibotsupportkb-7v0hn4ekytav
+      - key: GEMINI_STORE_DISPLAY_NAME
+        value: optibot-support-kb
+      - key: MAX_ARTICLES
+        value: "40"
