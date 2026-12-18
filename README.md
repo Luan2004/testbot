@@ -1,58 +1,38 @@
 # Support Knowledge Base Sync & AI Assistant
 
-Automated pipeline that scrapes ≥ 30 help center articles via the Zendesk API, converts them into clean Markdown (`<slug>.md`), programmatically uploads only new/updated deltas to a **Google Gemini File Search Store**, and runs daily in Docker via GitHub Actions.
+Scrapes ≥ 30 help center articles via the Zendesk API into clean Markdown (`<slug>.md`), programmatically uploads only new/updated deltas to a **Google Gemini File Search Store**, and runs daily in Docker via GitHub Actions.
 
-## 1. Setup
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.sample .env
-```
-
-Set `API_KEY` in `.env` with your Google AI Studio key (`https://aistudio.google.com/apikey`). Optionally set `GEMINI_STORE_NAME` to reuse an existing store (defaults to creating/reusing `optibot-support-kb`).
-
-## 2. Run Locally & with Docker
+## 1. Setup & Run Locally
 
 ```bash
-# Dry run (scrape + clean + delta check without calling Gemini API)
-python main.py --dry-run
-
-# Full sync (scrape -> clean -> delta upload to Gemini File Search Store)
-python main.py
-
-# Sanity-check the assistant with citations (uses verbatim system prompt in src/config.py)
-python ask_bot.py "How do I add a YouTube video?"
-
-# Run unit tests (8 tests covering Markdown cleaning, delta state, and vector store)
-pytest
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && cp .env.sample .env   # set API_KEY (Google AI Studio key)
+python main.py --dry-run                                 # scrape + clean + delta check (no API call)
+python main.py                                           # full sync -> Gemini File Search Store
+python ask_bot.py "How do I add a YouTube video?"        # sanity-check assistant with citations
+pytest                                                   # 8 unit tests (cleaner, delta state, metadata)
 ```
 
 **Docker (runs once and exits 0):**
 ```bash
-docker build -t kb-sync .
-docker run --rm -e API_KEY="$API_KEY" -v "$(pwd)/data:/app/data" -v "$(pwd)/logs:/app/logs" kb-sync main.py
+docker build -t kb-sync . && docker run --rm -e API_KEY="$API_KEY" -v "$(pwd)/data:/app/data" -v "$(pwd)/logs:/app/logs" kb-sync main.py
 ```
 
-**Key files:** `main.py` (daily sync entrypoint), `ask_bot.py` (assistant CLI with model fallback & citations), `upload_vector_store.py` (standalone upload/RAG helper), `src/` (`scraper.py`, `markdown_cleaner.py`, `state.py`, `vector_store.py`, `config.py`), `Dockerfile`, `.github/workflows/daily_sync.yml`, `tests/`.
+*Key files:* `main.py`, `ask_bot.py`, `upload_vector_store.py`, `src/` (`scraper`, `markdown_cleaner`, `state`, `vector_store`, `config`), `Dockerfile`, `.github/workflows/daily_sync.yml`, `tests/`.
 
-## 3. Chunking Strategy & Delta Sync
+## 2. Chunking Strategy & Delta Sync
 
-- **Chunking:** Uses Gemini File Search `WhiteSpaceConfig(max_tokens_per_chunk=500, max_overlap_tokens=50)` (configurable via `.env`). 500-token chunks keep step-by-step instructions intact while 50-token overlap preserves context across boundaries. Each uploaded document includes an `Article URL:` header and `custom_metadata` (`article_url`, `title`, `article_id`) so every retrieved chunk stays traceable to its source URL.
-- **Delta detection:** `data/state.json` tracks each article's SHA-256 `content_hash` and Zendesk `updated_at`. On re-runs, unchanged articles are `skipped`, updated articles delete their outdated remote document before re-uploading, and new articles are `added`. Every run logs `added`, `updated`, `skipped`, `files_embedded`, and `chunks_embedded` to stdout, `logs/sync.log`, and `logs/last_run.json`.
+- **Chunking:** Gemini File Search `WhiteSpaceConfig(max_tokens_per_chunk=500, max_overlap_tokens=50)` keeps step-by-step guides intact while preserving cross-boundary context. Each doc carries an `Article URL:` header and `custom_metadata` (`article_url`, `title`, `article_id`) for source citation.
+- **Delta detection:** `data/state.json` tracks SHA-256 `content_hash` + Zendesk `updated_at`; unchanged docs are `skipped`, updated docs replace their old remote copy, and new docs are `added`. Every run logs `added`, `updated`, `skipped`, `files_embedded`, and `chunks_embedded` to stdout, `logs/sync.log`, and `logs/last_run.json`.
 
-## 4. Daily Job Deployment & Logs
+## 3. Daily Job Logs
 
-- Deployed as a scheduled Docker job on **GitHub Actions** (`.github/workflows/daily_sync.yml`), running daily at **10:30 UTC (17:30 ICT)** plus manual `workflow_dispatch`.
-- Persists `data/state.json` between runs via `actions/cache@v4`, builds and runs `kb-sync:latest main.py`, prints `logs/last_run.json`, and uploads `logs/last_run.json` + `logs/sync.log` as a downloadable run artifact.
-- **Workflow history & daily logs:** https://github.com/Luan2004/testbot/actions/workflows/daily_sync.yml
-- **Latest passing run & artifact (`daily-sync-logs-5`):** https://github.com/Luan2004/testbot/actions/runs/50260126681
+- Runs daily at **10:30 UTC (17:30 ICT)** in Docker via `.github/workflows/daily_sync.yml` (`actions/cache@v4` persists `data/state.json`, logs uploaded as run artifacts).
+- **Workflow logs:** https://github.com/Luan2004/testbot/actions/workflows/daily_sync.yml
+- **Latest passing run & artifact (`daily-sync-logs-6`):** https://github.com/Luan2004/testbot/actions/runs/50269798762
 
-## 5. Assistant Sanity Check Screenshot
+## 4. Assistant Sanity Check
 
-Prompt: *"How do I add a YouTube video?"*
+Prompt: *"How do I add a YouTube video?"* — queried via `ask_bot.py` against `fileSearchStores/optibotsupportkb-7v0hn4ekytav` (Gemini free-tier API; AI Studio's default Chat UI does not expose a picker for API-created File Search Stores and UI drag-and-drop is prohibited).
 
-> **Note:** Google Gemini File Search Store was chosen over OpenAI because Gemini provides a free-tier API for programmatic vector store uploads and RAG queries. Because Google AI Studio's default Chat Playground does not expose a picker for API-created File Search Stores (and UI drag-and-drop upload is prohibited), this sanity check is run via `ask_bot.py` directly against `fileSearchStores/optibotsupportkb-7v0hn4ekytav`.
-
-![OptiBot Sanity Check](docs/sanity-check.jpg)
+<img src="docs/sanity-check.jpg" alt="OptiBot Sanity Check" width="720" />
