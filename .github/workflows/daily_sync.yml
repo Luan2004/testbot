@@ -2,7 +2,7 @@ name: Daily Knowledge Base Sync
 
 on:
   schedule:
-    - cron: "0 2 * * *" # Runs once per day at 02:00 UTC
+    - cron: "35 2 * * *" # Runs once per day at 02:00 UTC
   workflow_dispatch:
 
 jobs:
